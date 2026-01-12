@@ -1,32 +1,27 @@
-persistence:
-  enabled: false
+service:
+  enabled: true
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
 
-# IMPORTANT: désactive l'init container root du chart
+# --- Persistance ---
+persistence:
+  enabled: true
+  type: pvc
+  existingClaim: grafana-pvc
+
+# Cluster non-root → on désactive toute tentative de chown
 initChownData:
   enabled: false
-
-extraVolumes:
-  - name: grafana-storage
-    hostPath:
-      path: /data/nas/private/grafana
-      type: DirectoryOrCreate
-
-extraVolumeMounts:
-  - name: grafana-storage
-    mountPath: /grafana-data
-
-env:
-  GF_PATHS_DATA: /grafana-data
-  GF_PATHS_PLUGINS: /grafana-data/plugins
 
 grafana.ini:
   server:
     root_url: "%(protocol)s://grafana.piron-tech.com/"
     serve_from_sub_path: false
 
-# HTTPRoute via Gateway API (chart grafana supporte ingress.route.main)
+# --- Gateway API ---
 ingress:
-  enabled: false
+  enabled: true
   route:
     main:
       enabled: true
@@ -35,9 +30,16 @@ ingress:
       parentRefs:
         - name: eg
           namespace: envoy-gateway-system
+          sectionName: https   
       hostnames:
         - grafana.piron-tech.com
-      matches:
-        - path:
-            type: PathPrefix
-            value: /
+      rules:
+        - matches:
+            - path:
+                type: PathPrefix
+                value: /
+          backendRefs:
+            - name: grafana
+              port: 80
+              kind: Service
+              group: ""

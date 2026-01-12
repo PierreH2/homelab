@@ -1,4 +1,11 @@
 server:
+  # --- Service ---
+  service:
+    enabled: true
+    servicePort: 80
+    targetPort: 9090
+
+  # --- Persistance (hostPath) ---
   persistentVolume:
     enabled: false
 
@@ -15,20 +22,3 @@ server:
   # IMPORTANT: pas d'init container root (non-root policy)
   extraInitContainers: []
 
-# NOTE: ici c’est bien AU NIVEAU RACINE "ingress.route.main"
-ingress:
-  enabled: false
-  route:
-    main:
-      enabled: true
-      apiVersion: gateway.networking.k8s.io/v1
-      kind: HTTPRoute
-      parentRefs:
-        - name: eg
-          namespace: envoy-gateway-system
-      hostnames:
-        - prometheus.piron-tech.com
-      matches:
-        - path:
-            type: PathPrefix
-            value: /
