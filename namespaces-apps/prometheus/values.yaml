@@ -1,24 +1,29 @@
 server:
-  # --- Service ---
+  retention: "4d"
+  retentionSize: "10GB"
+
   service:
     enabled: true
     servicePort: 80
-    targetPort: 9090
+    servicePortName: http   
 
-  # --- Persistance (hostPath) ---
+  global:
+    scrape_interval: 15s
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
   persistentVolume:
     enabled: false
 
-  # Prometheus écrira ici
   storagePath: /prometheus-data
 
-  # hostPath -> /prometheus-data
   extraHostPathMounts:
     - name: prometheus-storage
       mountPath: /prometheus-data
       hostPath: /data/nas/private/prometheus
       readOnly: false
 
-  # IMPORTANT: pas d'init container root (non-root policy)
   extraInitContainers: []
-
