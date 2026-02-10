@@ -5,10 +5,10 @@ metadata:
   name: harbor-nas-pv
 spec:
   capacity:
-    storage: 20Gi
+    storage: 25Gi
   accessModes: [ReadWriteOnce]
   hostPath:
-    path: "/data/nas/public/harbor"
+    path: "/data/nas/public/registry"
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -19,6 +19,6 @@ spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 20Gi
+      storage: 25Gi
   volumeName: harbor-nas-pv
 ---

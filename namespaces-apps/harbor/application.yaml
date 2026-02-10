@@ -13,11 +13,14 @@ spec:
   sources:
     - repoURL: https://helm.goharbor.io
       chart: harbor
-      targetRevision: "1.10.*"
+      targetRevision: "1.18.*"
       helm:
         releaseName: harbor
         valueFiles:
           - $values/namespaces-apps/harbor/values.yaml
+    - repoURL: https://github.com/PierreH2/homelab.git
+      targetRevision: main
+      ref: values
 
   syncPolicy:
     automated:
