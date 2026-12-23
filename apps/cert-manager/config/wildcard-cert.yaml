@@ -6,8 +6,8 @@ metadata:
 spec:
   secretName: wildcard-piron-tech-tls
   issuerRef:
-    name: letsencrypt-ovh-prod
+    name: letsencrypt-cloudflare-prod
     kind: ClusterIssuer
   dnsNames:
-    - piron-tech.com
-    - "*.piron-tech.com"
+    - piron.dev
+    - "*.piron.dev"

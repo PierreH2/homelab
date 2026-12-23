@@ -1,0 +1,45 @@
+name: kubectl remote
+
+on:
+  workflow_dispatch: 
+    inputs:
+      path:
+        description: 'Chemin du manifeste ou dossier à utiliser avec kubectl'
+        required: true
+        default: './'
+      action:
+        description: 'Action à effectuer'
+        type: choice
+        required: true
+        default: apply
+        options:
+          - apply
+          - delete
+
+jobs:
+  check-connection:
+    runs-on: homelab-self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verifier l'identité du runner
+        run: |
+          echo "Hostname du pod : $(hostname)"
+          echo "Date du jour : $(date)"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: kubectl apply/delete -f
+        env:
+          ACTION: ${{ inputs.action }}
+          MANIFEST_PATH: ${{ inputs.path }}
+        run: |
+          case "$ACTION" in
+            apply|delete) kubectl "$ACTION" -f "$MANIFEST_PATH" ;;
+            *) echo "Action invalide : $ACTION" >&2; exit 1 ;;
+          esac

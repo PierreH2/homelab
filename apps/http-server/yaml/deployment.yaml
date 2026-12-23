@@ -32,9 +32,8 @@ spec:
             allowPrivilegeEscalation: false
       volumes:
         - name: content
-          hostPath:
-            path: /data/nas/public/apache
-            type: Directory
+          persistentVolumeClaim:
+            claimName: apache-content
         - name: config
           configMap:
             name: apache-config

@@ -9,7 +9,7 @@ spec:
       namespace: envoy-gateway-system
       sectionName: https
   hostnames:
-    - prometheus.piron-tech.com
+    - prometheus.piron.dev
   rules:
     - matches:
         - path:

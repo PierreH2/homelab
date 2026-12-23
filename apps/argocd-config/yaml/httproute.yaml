@@ -8,7 +8,7 @@ spec:
     - name: eg
       namespace: envoy-gateway-system
   hostnames:
-    - argocd.piron-tech.com
+    - argocd.piron.dev
   rules:
     - backendRefs:
         - name: argo-cd-argocd-server

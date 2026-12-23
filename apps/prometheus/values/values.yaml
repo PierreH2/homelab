@@ -16,17 +16,18 @@ server:
       memory: 2Gi
 
   persistentVolume:
-    enabled: false
+    enabled: true
+    storageClass: longhorn
+    size: 15Gi
+    mountPath: /prometheus-data
 
   storagePath: /prometheus-data
 
-  extraHostPathMounts:
-    - name: prometheus-storage
-      mountPath: /prometheus-data
-      hostPath: /data/nas/private/prometheus
-      readOnly: false
-
   extraInitContainers: []
+
+alertmanager:
+  persistence:
+    storageClass: longhorn
 
 # Désactiver l'annotation prometheus.io/scrape sur kube-state-metrics
 # car on utilise une config statique dans serverFiles

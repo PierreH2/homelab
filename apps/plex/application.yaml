@@ -10,12 +10,20 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: plex
-  source:
-    repoURL: https://github.com/PierreH2/homelab.git
-    targetRevision: main
-    path: apps/plex/plex
-    helm:
-      releaseName: plex
+  sources:
+    - repoURL: https://github.com/PierreH2/homelab.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/PierreH2/homelab.git
+      targetRevision: main
+      path: apps/plex/prerequisite
+    - repoURL: https://raw.githubusercontent.com/plexinc/pms-docker/gh-pages
+      chart: plex-media-server
+      targetRevision: 1.9.0
+      helm:
+        releaseName: plex
+        valueFiles:
+          - $values/apps/plex/values/values.yaml
   syncPolicy:
     automated:
       prune: true

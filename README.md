@@ -11,7 +11,8 @@ and ran K3S; that laptop is no longer part of the homelab.
 Applications are deployed using GitOps via ArgoCD and exposed to the Internet
 through a Kubernetes API Gateway (Envoy), secured with TLS and OAuth2 authentication.
 
-Persistent data is stored on a NAS mounted as a Samba subvolume on the host machine.
+Persistent application data is provisioned by Longhorn on the Ubuntu host.
+See `apps/README.md` for prerequisites, deployment, and storage configuration.
 
 ---
 
@@ -23,13 +24,13 @@ Persistent data is stored on a NAS mounted as a Samba subvolume on the host mach
 - [x] Deploy ArgoCD using Helm
 - [x] Deploy applications using GitOps
 - [x] Deploy a Kubernetes API Gateway (Traefik → Envoy)
-- [x] Secure a DNS hostname (piron-tech.com at OVH)
+- [x] Secure a DNS hostname (piron.dev)
 - [x] Generate a Let's Encrypt certificate using cert-manager for the API Gateway
 - [x] Deploy a DNS server (bind)
 - [x] Secure application exposure to the Internet (rate limits & Google OAuth2)
 - [x] Monitor the cluster using Prometheus & Grafana
 - [x] Deploy GitHub Actions runners as pods on the Kubernetes cluster
-- [x] Deploy a registry (Harbor) with kyverno to enforce Harbor project usage for images (registry.piron-tech.com/proxy/[IMAGE_NAME]:[TAG])
+- [x] Deploy a registry (Harbor) with kyverno to enforce Harbor project usage for images (registry.piron.dev/proxy/[IMAGE_NAME]:[TAG])
 - [X] Deploy an IDP (Keycloak → Authentik)
 - [ ] Deploy Tempo & Loki for distributed tracing and log aggregation
 - [ ] Migrate to Istio to implement a service mesh
@@ -56,36 +57,20 @@ Persistent data is stored on a NAS mounted as a Samba subvolume on the host mach
 ## Quick Deployment Guide
 
 ### Step 1 — Bootstrap ArgoCD
-Deploy ArgoCD manually using Kustomize:
-
-```bash
-kubectl apply -k central-argocd/argocd/
-```
-
-Wait for ArgoCD to become healthy, then retrieve the initial admin password:
-
-```bash
-kubectl -n argocd get secret argocd-initial-admin-secret \
-  -o jsonpath="{.data.password}" | base64 -d
-```
+Deploy ArgoCD.
 
 See `central-argocd/BOOTSTRAP.md` for more details.
 
 ### Step 2 — Deploy the central ApplicationSet (App-of-Apps)
-Apply the central ApplicationSet that manages the entire stack via the App-of-Apps pattern:
+Follow `apps/README.md` to prepare Longhorn and the required secrets first, then
+apply the central Application that manages the stack via the App-of-Apps pattern:
 
 ```bash
 kubectl apply -f central-argocd/central-application.yaml
 ```
 
-This ApplicationSet deploys all applications in dependency order (using sync waves):
-- **Wave 0–1**: Infrastructure (MetalLB, Envoy Gateway)
-- **Wave 2–3**: Registry & policy (Harbor, Kyverno, cert-manager)
-- **Wave 4**: GitOps & rollouts (ArgoCD config, Argo Rollouts)
-- **Wave 9**: Auth & CI (Authentik, GitHub Runners)
-- **Wave 10+**: Observability & applications (Grafana, Prometheus, OAuth2 Proxy, Dashboard, Plex, etc.)
-
-ArgoCD will continuously reconcile all apps from this repository.
+The parent does not enforce dependency ordering. ArgoCD continuously reconciles
+the applications from this repository after the prerequisites are ready.
 
 ---
 

@@ -6,7 +6,7 @@ config:
   cookieRefresh: "55m"
 
   scope: "openid email profile"
-  redirectURL: "https://prometheus.piron-tech.com/oauth2/callback"
+  redirectURL: "https://prometheus.piron.dev/oauth2/callback"
 
   configFile: |-
     email_domains = []

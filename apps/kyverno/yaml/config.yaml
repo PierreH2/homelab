@@ -31,4 +31,4 @@ spec:
               spec:
                 containers:
                   - name: "{{ element.name }}"
-                    image: "{{ regex_replace_all('^([^/]+\\.[^/]+/|)(.*)$', '{{ element.image }}', 'registry.piron-tech.com/proxy/${2}') }}"
+                    image: "{{ regex_replace_all('^([^/]+\\.[^/]+/|)(.*)$', '{{ element.image }}', 'registry.piron.dev/proxy/${2}') }}"

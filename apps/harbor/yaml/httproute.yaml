@@ -9,7 +9,7 @@ spec:
       namespace: envoy-gateway-system
       sectionName: https
   hostnames:
-    - "registry.piron-tech.com"
+    - "registry.piron.dev"
   rules:
     - matches:
         - path:

@@ -1,4 +1,4 @@
-externalURL: https://registry.piron-tech.com
+externalURL: https://registry.piron.dev
 
 expose:
   type: clusterIP
@@ -10,26 +10,23 @@ persistence:
   resourcePolicy: "keep"
   persistentVolumeClaim:
     registry:
-      existingClaim: "harbor-nas-pvc"
-      storageClass: ""
+      existingClaim: "harbor-registry-pvc"
       subPath: ""
       accessMode: ReadWriteOnce
       size: 25Gi
     database:
       existingClaim: ""
-      storageClass: ""
+      storageClass: "longhorn"
       subPath: "database"
       size: 4Gi
     jobservice:
-      existingClaim: ""
-      storageClass: ""
-      subPath: "jobservice"
-      size: 1Gi
-
-# Configuration spécifique pour forcer l'utilisation du HostPath
-# Note : Il faudra créer manuellement les PVs (voir ci-dessous)
-
-# ... tes configurations précédentes (externalURL, persistence, etc.) ...
+      jobLog:
+        storageClass: "longhorn"
+        size: 1Gi
+    redis:
+      storageClass: "longhorn"
+    trivy:
+      storageClass: "longhorn"
 
 # 1. Configuration des ressources pour les composants principaux
 portal:

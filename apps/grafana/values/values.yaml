@@ -15,11 +15,11 @@ persistence:
   existingClaim: grafana-pvc
 
 initChownData:
-  enabled: false
+  enabled: true
 
 grafana.ini:
   server:
-    root_url: "https://grafana.piron-tech.com/"
+    root_url: "https://grafana.piron.dev/"
     serve_from_sub_path: false
 
 

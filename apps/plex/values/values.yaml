@@ -1,0 +1,26 @@
+pms:
+  configExistingClaim: plex-config
+  resources:
+    limits:
+      cpu: "2"
+      memory: 4Gi
+
+extraEnv:
+  TZ: Europe/Paris
+
+extraVolumes:
+  - name: media
+    persistentVolumeClaim:
+      claimName: plex-media
+
+extraVolumeMounts:
+  - name: media
+    mountPath: /media
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: eg
+      namespace: envoy-gateway-system
+  hostnames:
+    - plex.piron.dev

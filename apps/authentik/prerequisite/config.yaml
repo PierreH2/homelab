@@ -19,7 +19,7 @@ data:
   AUTHENTIK_EMAIL__USERNAME: "your-email@example.com"
   AUTHENTIK_EMAIL__USE_TLS: "true"
   AUTHENTIK_EMAIL__USE_SSL: "false"
-  AUTHENTIK_EMAIL__FROM: "noreply@authentik.piron-tech.com"
+  AUTHENTIK_EMAIL__FROM: "noreply@authentik.piron.dev"
   
   # Configuration pour les sessions
   AUTHENTIK_SESSION_COOKIE_AGE: "1209600"  # 2 semaines

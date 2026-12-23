@@ -9,7 +9,7 @@ spec:
       namespace: envoy-gateway-system
       sectionName: https
   hostnames:
-    - grafana.piron-tech.com
+    - grafana.piron.dev
   rules:
     - matches:
         - path:

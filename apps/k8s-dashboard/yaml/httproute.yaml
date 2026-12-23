@@ -5,7 +5,7 @@ metadata:
   namespace: k8s-dashboard
 spec:
   hostnames:
-    - dashboard.piron-tech.com
+    - dashboard.piron.dev
   parentRefs:
     - name: eg
       namespace: envoy-gateway-system

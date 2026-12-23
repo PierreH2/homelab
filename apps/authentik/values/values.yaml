@@ -13,7 +13,7 @@ server:
     main:
       enabled: true
       hostnames:
-        - "authentik.piron-tech.com"
+        - "authentik.piron.dev"
       parentRefs:
         - name: my-gateway # Verify this name matches your Gateway resource
           namespace: gateway-system
@@ -45,7 +45,7 @@ global:
 
 # 3. Authentik Core Config
 authentik:
-  external_host: https://authentik.piron-tech.com
+  external_host: https://authentik.piron.dev
   error_reporting:
     enabled: false
   postgresql:
@@ -55,6 +55,9 @@ authentik:
   
 postgresql:
   enabled: true
+  primary:
+    persistence:
+      storageClass: longhorn
   auth:
     existingSecret: "authentik-postgresql"
     secretKeys:
