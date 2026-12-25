@@ -159,6 +159,30 @@ kubectl -n envoy-gateway-system describe certificate wildcard-piron-tech
 kubectl -n envoy-gateway-system get orders,challenges
 ```
 
+### Mise à niveau de cert-manager depuis 1.14
+
+La version configurée 1.15.5 est une étape intermédiaire, pas le correctif du
+nettoyage DNS Cloudflare. Elle est en fin de vie et n'est pas prise en charge
+sur Kubernetes 1.37. Avant la mise à niveau, sauvegarder les ressources
+cert-manager selon le [guide officiel](https://cert-manager.io/docs/devops-tips/backup/).
+Publier ce changement sur `main`, synchroniser l'application et vérifier son
+état ainsi que ses déploiements :
+
+```bash
+kubectl -n argocd get application cert-manager
+kubectl -n cert-manager rollout status deployment/cert-manager
+kubectl -n cert-manager rollout status deployment/cert-manager-webhook
+kubectl -n cert-manager rollout status deployment/cert-manager-cainjector
+```
+
+Ne pas rester sur cette version : poursuivre ensuite une version mineure à la
+fois, avec la dernière version corrective disponible et les vérifications
+ci-dessus après chaque étape, jusqu'à une version compatible et prise en charge.
+Le correctif Cloudflare est présent à partir de 1.16.4 ; les versions
+intermédiaires ne sont pas nécessairement prises en charge sur Kubernetes 1.37.
+Consulter les [instructions de mise à niveau](https://cert-manager.io/docs/installation/upgrade/)
+et les notes de chaque version avant de continuer. Ne pas supprimer les CRD.
+
 Attendre `Ready=True` pour le ClusterIssuer et le certificat. Installer ensuite
 Envoy Gateway et attendre sa synchronisation :
 
