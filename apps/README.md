@@ -1,8 +1,11 @@
-# Déployer les applications
+# Deploy applications
 
-## 1. Préparer le stockage Ubuntu
+Run commands from the repository root after [bootstrapping Argo CD](../central-argocd/BOOTSTRAP.md).
+Publish changes to `main` before syncing: the parent application and its children track that branch.
 
-Sur **chaque nœud qui utilisera Longhorn**, et avant son installation :
+## 1. Prepare storage
+
+On each Longhorn node, install the [prerequisites](https://longhorn.io/docs/archives/1.10.1/deploy/install/):
 
 ```bash
 sudo apt-get update
@@ -15,106 +18,54 @@ findmnt -T /var/lib/longhorn -o TARGET,SOURCE,FSTYPE,AVAIL
 df -h /var/lib/longhorn
 ```
 
-[prérequis Longhorn](https://longhorn.io/docs/archives/1.10.1/deploy/install/).
-Le client NFS est nécessaire pour les volumes Longhorn RWX.
-
-*La StorageClass utilise `Retain` : supprimer un PVC ne supprime pas automatiquement son PV ni ses
-données ; leur nettoyage et leur récupération restent manuels.
-
-## 2. Installer Longhorn via Argo CD
+`nfs-common` is required for RWX volumes. Deploy Longhorn and wait for it to be `Synced` and `Healthy`:
 
 ```bash
 kubectl apply -f apps/longhorn/application.yaml
 kubectl -n argocd get application longhorn -w
-```
-
-L'application utilise le diff côté serveur (Argo CD 2.10 ou plus récent) pour
-éviter les erreurs de schéma du diff structuré tout en conservant le server-side apply.
-
-Attendre que l'application soit `Synced` et `Healthy`, puis vérifier :
-
-```bash
-kubectl -n longhorn-system get pods
+kubectl -n longhorn-system get pods,nodes.longhorn.io
 kubectl get storageclass longhorn
-kubectl -n longhorn-system get nodes.longhorn.io
 ```
 
-Attendre que les composants CSI soient prêts et que le nœud Longhorn soit
-`Ready` et `Schedulable` avant de continuer. Si une autre StorageClass est déjà
-par défaut, retirer son annotation par défaut : les charts qui ne spécifient
-pas de classe doivent utiliser `longhorn`. Les PVC explicitement configurés
-utilisent `longhorn` indépendamment de ce choix.
+Wait for CSI components and a `Ready`, `Schedulable` Longhorn node. Make `longhorn` the only default
+StorageClass if charts without an explicit class should use it. Its `Retain` policy leaves PVs and
+data behind when PVCs are deleted; cleanup and recovery are manual.
 
-Pour accéder à l'interface sans l'exposer publiquement :
+For local access to the unauthenticated Longhorn UI:
 
 ```bash
 kubectl -n longhorn-system port-forward svc/longhorn-frontend 8081:80
 ```
 
-Ouvrir <http://localhost:8081>. L'interface n'a pas d'authentification intégrée :
-ne pas l'exposer sur Internet sans protection.
+Open <http://localhost:8081>; do not expose the UI publicly without authentication.
 
-## 3. Préparer Cloudflare et les secrets
+## 2. Configure DNS and secrets
 
-Dans Cloudflare, déléguer la zone `piron.dev` aux serveurs DNS Cloudflare et
-créer un **API Token** limité à cette zone avec les permissions `Zone / DNS /
-Edit` et `Zone / Zone / Read`. cert-manager utilise son solveur Cloudflare
-intégré pour le challenge DNS-01 : aucun webhook OVH n'est nécessaire.
+Delegate `piron.dev` to Cloudflare. Create a zone-scoped API token with **Zone / DNS / Edit** and
+**Zone / Zone / Read** permissions. cert-manager uses Cloudflare DNS-01.
+Create the required namespaces and provision the secrets before deploying applications:
 
-Créer les namespaces nécessaires aux secrets avant les applications :
+The Cloudflare secret must be named `cloudflare-api-token` with key `api-token`. 
 
 ```bash
 for ns in cert-manager envoy-gateway-system authentik github-runners grafana oauth2-proxy; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
 done
-```
-
-Le secret existant doit s'appeler `cloudflare-api-token` dans le namespace
-`cert-manager` et contenir la clé `api-token`. Vérifier sa présence et sa clé,
-sans afficher le jeton :
-
-```bash
 kubectl -n cert-manager get secret cloudflare-api-token \
-  -o go-template='{{if index .data "api-token"}}Clé api-token présente{{else}}Clé api-token absente{{end}}{{"\n"}}'
+  -o go-template='{{if index .data "api-token"}}api-token present{{else}}api-token missing{{end}}{{"\n"}}'
 ```
 
-### DNS dynamique Cloudflare
+### Cloudflare DDNS
 
-L'application Argo CD `cloudflare-ddns` exécute toutes les trois minutes
-[favonia/cloudflare-ddns](https://github.com/favonia/cloudflare-ddns) dans un
-CronJob du namespace `cert-manager`, avec ce même secret. En mode `@once`,
-l'outil détecte l'IPv4 publique, compare les enregistrements à l'état Cloudflare
-et termine en erreur si la mise à jour échoue. Si la détection de l'IP échoue,
-les enregistrements existants sont conservés. Avec un seul enregistrement
-existant, son proxy et son TTL sont préservés. Si plusieurs enregistrements
-obsolètes ont des propriétés différentes, l'outil peut utiliser des valeurs
-par défaut pour résoudre l'ambiguïté.
+The [DDNS CronJob](cloudflare-ddns/deploy/cronjob.yaml) runs every three minutes using the same token.
+It manages A records for `piron.dev`, `*.piron.dev`, `argocd`, `authentik`, `dashboard`, `grafana`,
+`plex`, `prometheus` and `registry` under `piron.dev`. It may create or delete A records for those
+names; new records default to DNS only. AAAA records and `nas.lab.local` are not managed.
 
-L'outil gère les enregistrements **A** `piron.dev`, `*.piron.dev`,
-`argocd.piron.dev`, `authentik.piron.dev`, `dashboard.piron.dev`,
-`grafana.piron.dev`, `plex.piron.dev`, `prometheus.piron.dev` et
-`registry.piron.dev`. Il peut en créer si nécessaire et supprimer des
-enregistrements A de ces noms devenus obsolètes. Les nouveaux enregistrements
-sont créés en mode DNS only par défaut. Vérifier ces noms avant l'activation ;
-ne pas partager leur gestion avec un autre updater.
-
-Avant le déploiement :
-
-- Vérifier les enregistrements Cloudflare des noms ci-dessus, notamment les
-  éventuels CNAME incompatibles avec un A de même nom ; le token doit avoir
-  les permissions indiquées ci-dessus.
-- Vérifier que l'IPv4 de sortie des pods est bien celle à utiliser pour joindre
-  le homelab depuis Internet (attention aux VPN, CGNAT et proxys sortants).
-- Autoriser les connexions HTTPS sortantes vers `api.cloudflare.com`,
-  `www.cloudflare.com` et `connectivity.cloudflareclient.com`. L'outil utilise
-  ces endpoints Cloudflare comme alternatives pour détecter l'IP.
-
-Les autres noms et les enregistrements AAAA ne sont pas mis à jour.
-`nas.lab.local` reste local et n'est pas publié sur Cloudflare. Ajouter les
-futurs noms publics à `IP4_DOMAINS` dans
-`apps/cloudflare-ddns/deploy/cronjob.yaml`. Ne pas enregistrer le jeton dans Git.
-
-Après publication des manifests sur la branche `main`, déployer et vérifier :
+Before enabling it, check for conflicting CNAMEs, avoid other updaters for these names, and confirm
+that the pods' outbound IPv4 is the public address to publish. Allow outbound HTTPS to
+`api.cloudflare.com`, `www.cloudflare.com` and `connectivity.cloudflareclient.com`.
+Add future public names to `IP4_DOMAINS`.
 
 ```bash
 kubectl apply -f apps/cloudflare-ddns/application.yaml
@@ -125,127 +76,68 @@ kubectl -n cert-manager wait --for=condition=complete job/cloudflare-ddns-manual
 kubectl -n cert-manager logs job/cloudflare-ddns-manual
 ```
 
-Le nom du job manuel doit être unique ; supprimer ce job après diagnostic avant
-de réutiliser le même nom. L'application parente `homelab-apps` découvre aussi
-automatiquement cette application après synchronisation de `main`.
+Use a unique manual job name, or delete the diagnostic job before reusing it.
 
-Attention : le secret GitHub existant et le RunnerDeployment indiquent
-actuellement le namespace `actions`, alors que le contrôleur est installé dans
-`github-runners`. Adapter les namespaces et la configuration du contrôleur
-avant d'activer les runners ; leur RBAC existant accorde `cluster-admin`.
+## 3. Deploy networking and applications
 
-Configurer sur le routeur la redirection TCP 80/443 vers l'IP MetalLB d'Envoy.
-Le dépôt utilise actuellement la plage LAN `192.168.1.240-192.168.1.245` et
-l'adresse `192.168.1.241` : les adapter à votre réseau avant déploiement.
-Pour le premier diagnostic, utiliser le mode DNS only de Cloudflare.
+Configure the router to forward TCP ports 80 and 443 to Envoy's MetalLB IP. The configured pool is
+`192.168.1.240-192.168.1.245`, with `192.168.1.241` assigned to Envoy; adjust it for your LAN and
+exclude the pool from DHCP. Use Cloudflare DNS-only mode for initial troubleshooting.
 
-## 4. Déployer l'infrastructure et les applications
-
-Déployer d'abord cert-manager et MetalLB :
+Deploy cert-manager and MetalLB, then check certificate issuance:
 
 ```bash
 kubectl apply -f apps/cert-manager/application.yaml
 kubectl apply -f apps/metallb/application.yaml
 kubectl -n argocd get applications
-```
-
-Attendre leur synchronisation, puis vérifier le certificat et ses éventuelles
-erreurs DNS :
-
-```bash
 kubectl get clusterissuer letsencrypt-cloudflare-prod
-kubectl -n envoy-gateway-system get certificate wildcard-piron-tech
 kubectl -n envoy-gateway-system describe certificate wildcard-piron-tech
 kubectl -n envoy-gateway-system get orders,challenges
 ```
 
-### Mise à niveau de cert-manager depuis 1.14
+**cert-manager upgrade:** The configured 1.15.5 is an unsupported intermediate release and does
+not fix Cloudflare DNS cleanup. The fix is available from 1.16.4; intermediate releases may not
+support Kubernetes 1.37. [Back up resources](https://cert-manager.io/docs/devops-tips/backup/) and
+follow the [upgrade guide](https://cert-manager.io/docs/installation/upgrade/) one minor version at
+a time, checking all three cert-manager deployments after each sync. Do not delete the CRDs.
 
-La version configurée 1.15.5 est une étape intermédiaire, pas le correctif du
-nettoyage DNS Cloudflare. Elle est en fin de vie et n'est pas prise en charge
-sur Kubernetes 1.37. Avant la mise à niveau, sauvegarder les ressources
-cert-manager selon le [guide officiel](https://cert-manager.io/docs/devops-tips/backup/).
-Publier ce changement sur `main`, synchroniser l'application et vérifier son
-état ainsi que ses déploiements :
-
-```bash
-kubectl -n argocd get application cert-manager
-kubectl -n cert-manager rollout status deployment/cert-manager
-kubectl -n cert-manager rollout status deployment/cert-manager-webhook
-kubectl -n cert-manager rollout status deployment/cert-manager-cainjector
-```
-
-Ne pas rester sur cette version : poursuivre ensuite une version mineure à la
-fois, avec la dernière version corrective disponible et les vérifications
-ci-dessus après chaque étape, jusqu'à une version compatible et prise en charge.
-Le correctif Cloudflare est présent à partir de 1.16.4 ; les versions
-intermédiaires ne sont pas nécessairement prises en charge sur Kubernetes 1.37.
-Consulter les [instructions de mise à niveau](https://cert-manager.io/docs/installation/upgrade/)
-et les notes de chaque version avant de continuer. Ne pas supprimer les CRD.
-
-Attendre `Ready=True` pour le ClusterIssuer et le certificat. Installer ensuite
-Envoy Gateway et attendre sa synchronisation :
-
-Sur RKE2 1.37, les CRD Gateway API sont gérées par `rke2-gateway-api-crd` ;
-Envoy installe uniquement ses propres CRD. Le pruning automatique de son
-application est temporairement désactivé pendant cette transition afin de ne
-pas supprimer les CRD existantes. Vérifier les ressources devenues orphelines
-avant de le réactiver. La compatibilité d'Envoy Gateway 1.10 avec Gateway API
-1.7 n'est pas explicitement indiquée dans la matrice officielle.
+Wait for `Ready=True` on the ClusterIssuer and certificate, then deploy Envoy and the remaining apps:
 
 ```bash
 kubectl apply -f apps/envoy-gateway-system/application.yaml
 kubectl -n argocd get application envoy-gateway -w
-```
-
-Enfin déployer toutes les applications, y compris `argocd-config` :
-
-```bash
 kubectl apply -f central-argocd/central-application.yaml
 kubectl -n argocd get applications
 kubectl get pods,pvc -A
 ```
 
-Attendre `Synced` / `Healthy`, puis diagnostiquer les éventuelles erreurs avec
-`kubectl -n <namespace> describe pod <pod>` et
-`kubectl -n <namespace> describe pvc <pvc>`. Certaines intégrations nécessitent
-encore une configuration manuelle (comptes, OAuth, registre et runners) :
-elles ne deviennent pas opérationnelles uniquement en créant les applications.
-La règle Kyverno présente dans `kyverno/yaml` est ignorée par `.argoignore` ;
-ne pas supposer que la réécriture des images vers Harbor est active.
+RKE2 1.37 manages the Gateway API CRDs; Envoy manages only its own CRDs. Automatic pruning for Envoy
+is disabled during the transition: inspect orphaned resources before re-enabling it. Envoy 1.10
+compatibility with Gateway API 1.7 is not explicitly stated in the official matrix.
 
-## 5. Volumes et contenu initial
+For failures, inspect the affected pod or PVC with `kubectl describe`. The Kyverno image rewrite policy
+is excluded by `.argoignore`; do not assume it is active. The GitHub runner secret and
+RunnerDeployment use namespace `actions`, while the controller uses `github-runners`: reconcile
+their configuration before enabling runners. Their existing RBAC grants `cluster-admin`.
 
-Les PVC applicatifs utilisent Longhorn, dont PostgreSQL Authentik, Grafana,
-Harbor (registre, base, journaux, Redis, Trivy), Prometheus et Alertmanager.
-Plex dispose de deux PVC distincts : `plex-config` (20 Gio) et `plex-media`
-(100 Gio). Apache utilise `apache-content` (10 Gio). Ajuster ces tailles et
-celles des autres applications dans leurs manifests/values **avant** le premier
-déploiement, selon l'espace disponible. Après création, Kubernetes permet
-l'agrandissement des PVC Longhorn mais pas leur réduction.
+## 4. Populate volumes
 
-Les nouveaux volumes Plex et Apache sont vides. Charger les médias dans `/media`
-du pod Plex, par exemple :
+Adjust PVC sizes before deployment. Longhorn PVCs can be expanded, not reduced. Plex uses separate
+`plex-config` (20 GiB) and `plex-media` (100 GiB) volumes; Apache uses `apache-content` (10 GiB).
+New media and content volumes are empty.
+
+Copy Plex media and connect the server to your account:
 
 ```bash
 kubectl -n plex get pods
-kubectl -n plex cp ./mes-medias/. <pod-plex>:/media
-```
-
-Le chart officiel utilise l'image `plexinc/pms-docker`. Pour associer ce nouveau
-serveur à un compte Plex, accéder à l'interface localement après son démarrage :
-
-```bash
+kubectl -n plex cp ./media/. <plex-pod>:/media
 kubectl -n plex port-forward svc/plex-plex-media-server 32400:32400
 ```
 
-Ouvrir <http://127.0.0.1:32400/web> sur la machine exécutant cette commande,
-se connecter et suivre l'assistant Plex. Le token `PLEX_CLAIM`, qui expire
-rapidement, n'est pas stocké dans le dépôt. Ajouter ensuite `/media` comme
-emplacement de bibliothèque dans Plex.
+Open <http://127.0.0.1:32400/web>, complete setup and add `/media` as a library. `PLEX_CLAIM` is
+short-lived and is not stored in this repository.
 
-Apache monte son contenu en lecture seule. Pour le remplir, monter temporairement
-le même PVC en écriture sur ce cluster mono-nœud :
+Apache mounts its content read-only. To populate it, mount the PVC temporarily:
 
 ```bash
 kubectl -n http-server run content-writer --image=busybox:1.36 --restart=Never \
@@ -255,7 +147,5 @@ kubectl -n http-server cp ./site/. content-writer:/content
 kubectl -n http-server delete pod content-writer
 ```
 
-Adapter les chemins locaux et vérifier les droits de lecture du contenu. Les
-PVC `ReadWriteOnce` ne sont pas des volumes multi-nœuds : sur un futur cluster
-multi-nœud, planifier le pod temporaire sur le même nœud que son consommateur
-ou arrêter ce dernier avant la copie.
+Check file permissions. On a multi-node cluster, schedule the writer on the consumer's node or stop
+the consumer: `ReadWriteOnce` volumes are not multi-node writable.

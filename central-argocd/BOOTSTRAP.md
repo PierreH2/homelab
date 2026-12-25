@@ -21,10 +21,6 @@ This deploys:
 - **Helm Chart**: argo-cd 10.20.14, bundling Argo CD v3.6.7
 - **Values**: Configured for insecure HTTP (port 80)
 
-This command is for a fresh installation. For an existing installation, back up
-Argo CD and review the [upgrade instructions](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/)
-and chart release notes before upgrading.
-
 ### Step 3: Access Argo CD over SSH
 
 On the VM, keep this port-forward running in one terminal:
@@ -40,24 +36,15 @@ the VM. Replace the hostname if necessary:
 ssh -N -L 8080:127.0.0.1:8080 pierre@pierrequiroule
 ```
 
-Keep both commands running, then open <http://127.0.0.1:8080> in the browser on
-your local computer. The server is configured for HTTP; the SSH tunnel protects
-the connection between your computer and the VM.
+then open <http://127.0.0.1:8080>.
 
-In another VM terminal, retrieve the password for the `admin` account:
+Retrieve the password for the `admin` account:
 
 ```bash
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
 ```
 
-### Step 4: Apply central ApplicationSet
-```bash
-kubectl apply -f central-application.yaml
-```
-
-Once ArgoCD is healthy, the ApplicationSet will manage all your applications.
-
-### Step 5: Fix DNS resolution (if needed)
+### DEBUG: Fix DNS resolution (if needed)
 If applications fail with DNS errors (e.g., "server misbehaving" or "dial tcp: lookup github.com"), fix CoreDNS to use public DNS servers:
 
 ```bash
