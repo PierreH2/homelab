@@ -1,5 +1,7 @@
 ##  Manual Bootstrap with Helm
 
+Run these commands from the `central-argocd` directory.
+
 ### Step 1: Create namespace
 ```bash
 kubectl create namespace argocd
@@ -11,13 +13,17 @@ helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update
 helm install argo-cd argo/argo-cd \
   --namespace argocd \
-  --version "7.*" \
+  --version "10.20.14" \
   -f argocd/values/values.yaml
 ```
 
 This deploys:
-- **Helm Chart**: argo-cd v7.* from argoproj.github.io
+- **Helm Chart**: argo-cd 10.20.14, bundling Argo CD v3.6.7
 - **Values**: Configured for insecure HTTP (port 80)
+
+This command is for a fresh installation. For an existing installation, back up
+Argo CD and review the [upgrade instructions](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/)
+and chart release notes before upgrading.
 
 ### Step 3: Access Argo CD over SSH
 

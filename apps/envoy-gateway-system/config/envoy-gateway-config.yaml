@@ -58,14 +58,17 @@ metadata:
 spec:
   type: LoadBalancer
   selector:
+    app.kubernetes.io/component: proxy
+    app.kubernetes.io/managed-by: envoy-gateway
+    app.kubernetes.io/name: envoy
     gateway.envoyproxy.io/owning-gateway-name: eg
     gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
   ports:
-    - name: http
+    - name: http-80
       port: 80
       protocol: TCP
-      targetPort: 8080
-    - name: https
+      targetPort: 10080
+    - name: https-443
       port: 443
       protocol: TCP
-      targetPort: 8443
+      targetPort: 10443

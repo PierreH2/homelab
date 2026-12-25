@@ -186,6 +186,13 @@ et les notes de chaque version avant de continuer. Ne pas supprimer les CRD.
 Attendre `Ready=True` pour le ClusterIssuer et le certificat. Installer ensuite
 Envoy Gateway et attendre sa synchronisation :
 
+Sur RKE2 1.37, les CRD Gateway API sont gérées par `rke2-gateway-api-crd` ;
+Envoy installe uniquement ses propres CRD. Le pruning automatique de son
+application est temporairement désactivé pendant cette transition afin de ne
+pas supprimer les CRD existantes. Vérifier les ressources devenues orphelines
+avant de le réactiver. La compatibilité d'Envoy Gateway 1.10 avec Gateway API
+1.7 n'est pas explicitement indiquée dans la matrice officielle.
+
 ```bash
 kubectl apply -f apps/envoy-gateway-system/application.yaml
 kubectl -n argocd get application envoy-gateway -w

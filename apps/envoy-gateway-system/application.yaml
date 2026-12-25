@@ -17,8 +17,18 @@ spec:
       targetRevision: main
       ref: values
     - repoURL: docker.io/envoyproxy
+      chart: gateway-crds-helm
+      targetRevision: v1.10.1
+      helm:
+        values: |
+          crds:
+            gatewayAPI:
+              enabled: false
+            envoyGateway:
+              enabled: true
+    - repoURL: docker.io/envoyproxy
       chart: gateway-helm
-      targetRevision: v1.6.1
+      targetRevision: v1.10.1
       helm:
         valueFiles:
           - $values/apps/envoy-gateway-system/values/values.yaml
@@ -27,7 +37,7 @@ spec:
       path: apps/envoy-gateway-system/config
   syncPolicy:
     automated:
-      prune: true
+      prune: false
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
