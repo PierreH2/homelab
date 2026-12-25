@@ -28,6 +28,9 @@ kubectl apply -f apps/longhorn/application.yaml
 kubectl -n argocd get application longhorn -w
 ```
 
+L'application utilise le diff côté serveur (Argo CD 2.10 ou plus récent) pour
+éviter les erreurs de schéma du diff structuré tout en conservant le server-side apply.
+
 Attendre que l'application soit `Synced` et `Healthy`, puis vérifier :
 
 ```bash
