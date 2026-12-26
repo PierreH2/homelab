@@ -11,10 +11,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: k8s-dashboard
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       ref: values
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/k8s-dashboard/prerequisite
     - repoURL: https://github.com/kubernetes/dashboard.git
@@ -24,7 +24,7 @@ spec:
         releaseName: kubernetes-dashboard
         valueFiles:
           - $values/apps/k8s-dashboard/values/values.yaml
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/k8s-dashboard/yaml
   syncPolicy:

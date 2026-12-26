@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/PierreH2/homelab.git
+    repoURL: https://github.com/PierreH2/homelab-piron-public.git
     targetRevision: main
     path: apps/cloudflare-ddns/deploy
   destination:

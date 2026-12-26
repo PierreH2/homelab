@@ -11,10 +11,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: github-runners
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       ref: values
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/github-runners/prerequisite
     - repoURL: https://actions-runner-controller.github.io/actions-runner-controller
@@ -24,7 +24,7 @@ spec:
         releaseName: actions-runner-controller
         valueFiles:
           - $values/apps/github-runners/values/values.yaml
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/github-runners/yaml
   syncPolicy:

@@ -11,10 +11,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: metallb-system
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/metallb/prerequisite
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/metallb/yaml
   syncPolicy:

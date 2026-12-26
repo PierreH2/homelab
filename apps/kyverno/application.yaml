@@ -11,7 +11,7 @@ spec:
     server: https://kubernetes.default.svc
     namespace: kyverno
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       ref: values
     - repoURL: https://kyverno.github.io/kyverno/
@@ -21,7 +21,7 @@ spec:
         releaseName: kyverno
         valueFiles:
           - $values/apps/kyverno/values/values.yaml
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/kyverno/yaml
   syncPolicy:

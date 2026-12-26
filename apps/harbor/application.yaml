@@ -11,10 +11,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: harbor
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       ref: values
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/harbor/prerequisite
     - repoURL: https://helm.goharbor.io
@@ -24,7 +24,7 @@ spec:
         releaseName: harbor
         valueFiles:
           - $values/apps/harbor/values/values.yaml
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/harbor/yaml
   syncPolicy:

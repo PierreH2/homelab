@@ -13,7 +13,7 @@ spec:
     server: https://kubernetes.default.svc
     namespace: envoy-gateway-system
   sources:
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       ref: values
     - repoURL: docker.io/envoyproxy
@@ -32,7 +32,7 @@ spec:
       helm:
         valueFiles:
           - $values/apps/envoy-gateway-system/values/values.yaml
-    - repoURL: https://github.com/PierreH2/homelab.git
+    - repoURL: https://github.com/PierreH2/homelab-piron-public.git
       targetRevision: main
       path: apps/envoy-gateway-system/config
   syncPolicy:

@@ -7,6 +7,6 @@ spec:
   template:
     spec:
       serviceAccountName: github-runner-sa
-      repository: PierreH2/homelab
+      repository: PierreH2/homelab-piron-public
       labels:
         - homelab-self-hosted
