@@ -1,5 +1,12 @@
 # Homelab
 
+> **Project status:** I’m keeping this repository public as a
+> reference, but it is no longer actively maintained. I originally used it as
+> the GitOps source of truth, with Argo CD continuously reconciling the
+> homelab from its contents. As the setup grew to include personal experiments
+> and projects I’m not ready to publish, I moved ongoing development to a
+> private repository so that work can evolve privately.
+
 This repository is a collection of manifests, charts, and scripts used to deploy
 and manage my Kubernetes homelab (RKE2 running on Ubuntu Server).
 
@@ -20,13 +27,12 @@ See `apps/README.md` for prerequisites, deployment, and storage configuration.
 
 - [x] Install Ubuntu Server
 - [x] Install RKE2
-- [x] Deploy a NAS for storage
 - [x] Deploy ArgoCD using Helm
 - [x] Deploy applications using GitOps
+- [x] Deploy longhorn for storage
 - [x] Deploy a Kubernetes API Gateway (Traefik → Envoy)
 - [x] Secure a DNS hostname (piron.dev)
 - [x] Generate a Let's Encrypt certificate using cert-manager for the API Gateway
-- [x] Deploy a DNS server (bind)
 - [x] Secure application exposure to the Internet (rate limits & Google OAuth2)
 - [x] Monitor the cluster using Prometheus & Grafana
 - [x] Deploy GitHub Actions runners as pods on the Kubernetes cluster
@@ -34,14 +40,16 @@ See `apps/README.md` for prerequisites, deployment, and storage configuration.
 - [X] Deploy an IDP (Keycloak → Authentik)
 - [ ] Deploy Tempo & Loki for distributed tracing and log aggregation
 - [ ] Migrate to Istio to implement a service mesh
-- [ ] Deploy a secret manager instead of using Kubernetes secrets (Vault)
+- [ ] Deploy a AI agent meta-harness (multica)
 
 ---
 
 ## Repository Structure
 
-- `namespaces-apps/` — Application manifests (YAML)
-- `scripts/` — Utility scripts (deploy, certificates, port-forwarding)
+- `apps/` — Argo CD applications, Helm values, prerequisites, and Kubernetes manifests for each service
+- `central-argocd/` — Argo CD bootstrap documentation and the parent Application (App-of-Apps)
+- `.github/workflows/` — GitHub Actions workflows
+- `scripts/` — Utility scripts for certificates, setup, and snapshots
 
 ---
 
